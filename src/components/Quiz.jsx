@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuiz } from '../context/QuizContext';
 import { CheckCircle, XCircle, ArrowRight, AlertCircle } from 'lucide-react';
 
@@ -12,6 +12,13 @@ export default function Quiz() {
         if (isAnswered) return;
         answerQuestion(question.id, key);
     };
+
+    // Randomize options only when question changes
+    const shuffledOptions = useMemo(() => {
+        const options = Object.entries(question.options);
+        return options.sort(() => 0.5 - Math.random());
+    }, [question.id]);
+
 
     // Scroll to top when question changes
     useEffect(() => {
@@ -51,7 +58,7 @@ export default function Quiz() {
                 )}
 
                 <div className="space-y-3">
-                    {Object.entries(question.options).map(([key, text]) => {
+                    {shuffledOptions.map(([key, text], index) => {
                         if (!text) return null; // Skip empty options if any
 
                         let stateClass = "border-gray-200 hover:border-blue-400 hover:bg-blue-50";
@@ -69,6 +76,8 @@ export default function Quiz() {
                             }
                         }
 
+                        const label = String.fromCharCode(65 + index);
+
                         return (
                             <button
                                 key={key}
@@ -77,10 +86,10 @@ export default function Quiz() {
                                 className={`w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-start gap-3 group ${stateClass}`}
                             >
                                 <div className={`w-6 h-6 rounded-full border flex items-center justify-center flex-shrink-0 text-sm font-medium ${isAnswered && key === question.answer ? 'border-green-500 text-green-700' :
-                                        isAnswered && key === selectedOption ? 'border-red-500 text-red-700' :
-                                            'border-gray-300 text-gray-500 group-hover:border-blue-400 group-hover:text-blue-600'
+                                    isAnswered && key === selectedOption ? 'border-red-500 text-red-700' :
+                                        'border-gray-300 text-gray-500 group-hover:border-blue-400 group-hover:text-blue-600'
                                     }`}>
-                                    {key.toUpperCase()}
+                                    {label}
                                 </div>
                                 <span className="flex-1">{text}</span>
                                 {icon}
@@ -99,7 +108,7 @@ export default function Quiz() {
                             </p>
                             {selectedOption !== question.answer && (
                                 <p className="text-sm mt-1">
-                                    La respuesta correcta es la opción <strong>{question.answer.toUpperCase()}</strong>.
+                                    La respuesta correcta es la opción <strong>{String.fromCharCode(65 + shuffledOptions.findIndex(([k]) => k === question.answer))}</strong>.
                                 </p>
                             )}
                         </div>
@@ -112,8 +121,8 @@ export default function Quiz() {
                     onClick={nextQuestion}
                     disabled={!isAnswered}
                     className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-lg transition-all ${isAnswered
-                            ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-blue-200 transform hover:-translate-y-0.5'
-                            : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-blue-200 transform hover:-translate-y-0.5'
+                        : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                         }`}
                 >
                     {currentIndex === currentQuestions.length - 1 ? 'Ver Resultados' : 'Siguiente Pregunta'}
